@@ -1,0 +1,4 @@
+PlanKey,PlanName,BillingPeriod,ListPriceCAD,MonthlyRevenueCAD
+1,Monthly Basic,Monthly,12.99,12.99
+2,Monthly Plus,Monthly,19.99,19.99
+3,Annual Plus,Annual,179.99,15.0

@@ -1,0 +1,6 @@
+StepKey,StepName,StepOrder
+1,Signed up,1
+2,Completed onboarding,2
+3,First workout,3
+4,Activated (3+ workouts in 7 days),4
+5,Became paid subscriber,5

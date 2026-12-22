@@ -1,0 +1,6 @@
+StepKey,StepName,StepOrder,Customers,% of sign-ups
+1,Signed up,1,9000,1.0
+2,Completed onboarding,2,7264,0.8071111111111111
+3,First workout,3,4672,0.5191111111111111
+4,Activated (3+ workouts in 7 days),4,2526,0.2806666666666667
+5,Became paid subscriber,5,2056,0.22844444444444445

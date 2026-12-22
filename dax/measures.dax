@@ -1,0 +1,231 @@
+// =============================================================================
+// Pulsewave subscription KPI model: DAX
+// Create each measure in a measures table (Home > Enter data > name it
+// "_Measures"), then set the display folder shown in brackets.
+// All data is synthetic.
+// =============================================================================
+
+
+// ----------------------------------------------------------------------------
+// CALCULATED TABLE  (Modeling > New table)
+// Disconnected 0-17 axis for the cohort retention matrix columns
+// ----------------------------------------------------------------------------
+MonthsSince =
+SELECTCOLUMNS ( GENERATESERIES ( 0, 17, 1 ), "MonthsSinceStart", [Value] )
+
+
+// ============================================================================
+// [Subscribers]
+// FactSubscriptionMonth is a monthly snapshot, so subscriber counts are
+// semi-additive: you can't add January's subscribers to February's. These
+// measures take the LAST month with data in the current filter context.
+// ============================================================================
+
+Active Subscribers =
+VAR LastMonth = MAX ( FactSubscriptionMonth[MonthStart] )
+RETURN
+    CALCULATE (
+        SUM ( FactSubscriptionMonth[ActiveEnd] ),
+        REMOVEFILTERS ( DimDate ),
+        DimDate[MonthStart] = LastMonth
+    )
+
+Subscribers at Start =
+VAR FirstMonth = MIN ( FactSubscriptionMonth[MonthStart] )
+RETURN
+    CALCULATE (
+        SUM ( FactSubscriptionMonth[ActiveStart] ),
+        REMOVEFILTERS ( DimDate ),
+        DimDate[MonthStart] = FirstMonth
+    )
+
+New Subscribers = SUM ( FactSubscriptionMonth[IsNew] )
+
+Churned Subscribers = SUM ( FactSubscriptionMonth[IsChurned] )
+
+Net New Subscribers = [New Subscribers] - [Churned Subscribers]
+
+// Average of each month's churn rate (cancellations / subscribers on the 1st).
+// Months with no subscribers at the start return BLANK and are skipped.
+Monthly Churn Rate =
+AVERAGEX (
+    VALUES ( DimDate[MonthStart] ),
+    DIVIDE (
+        CALCULATE ( SUM ( FactSubscriptionMonth[IsChurned] ) ),
+        CALCULATE ( SUM ( FactSubscriptionMonth[ActiveStart] ) )
+    )
+)
+
+Monthly Retention Rate = 1 - [Monthly Churn Rate]
+
+
+// ============================================================================
+// [Revenue]
+// ============================================================================
+
+MRR =
+VAR LastMonth = MAX ( FactSubscriptionMonth[MonthStart] )
+RETURN
+    CALCULATE (
+        SUM ( FactSubscriptionMonth[MRR_CAD] ),
+        REMOVEFILTERS ( DimDate ),
+        DimDate[MonthStart] = LastMonth
+    )
+
+ARR = [MRR] * 12
+
+ARPU = DIVIDE ( [MRR], [Active Subscribers] )
+
+MRR Previous Month =
+CALCULATE ( [MRR], DATEADD ( DimDate[Date], -1, MONTH ) )
+
+MRR MoM % = DIVIDE ( [MRR] - [MRR Previous Month], [MRR Previous Month] )
+
+// Monthly revenue lost from cancellations in the period
+Churned MRR =
+SUMX (
+    FILTER ( FactSubscriptionMonth, FactSubscriptionMonth[IsChurned] = 1 ),
+    RELATED ( DimPlan[MonthlyRevenueCAD] )
+)
+
+
+// ============================================================================
+// [Acquisition & Activation]
+// The funnel is read by SIGN-UP date, so a customer who signed up in March
+// stays in March's funnel even if they paid in April. USERELATIONSHIP
+// switches on the inactive FactFunnelEvents[SignupDate] relationship.
+// ============================================================================
+
+Trial Sign-ups =
+CALCULATE (
+    DISTINCTCOUNT ( FactFunnelEvents[CustomerKey] ),
+    USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] ),
+    REMOVEFILTERS ( DimFunnelStep ),
+    DimFunnelStep[StepOrder] = 1
+)
+
+Funnel Customers =
+CALCULATE (
+    DISTINCTCOUNT ( FactFunnelEvents[CustomerKey] ),
+    USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] )
+)
+
+Funnel % of Sign-ups = DIVIDE ( [Funnel Customers], [Trial Sign-ups] )
+
+Activation Rate =
+DIVIDE (
+    CALCULATE ( [Funnel Customers], REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 4 ),
+    [Trial Sign-ups]
+)
+
+Trial-to-Paid Rate =
+DIVIDE (
+    CALCULATE ( [Funnel Customers], REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 5 ),
+    [Trial Sign-ups]
+)
+
+// Conversion for customers who did / did not activate in their first week.
+// Set functions (INTERSECT, EXCEPT) work on the lists of customer keys.
+Paid Rate if Activated =
+VAR Activated =
+    CALCULATETABLE (
+        VALUES ( FactFunnelEvents[CustomerKey] ),
+        USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] ),
+        REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 4
+    )
+VAR Paid =
+    CALCULATETABLE (
+        VALUES ( FactFunnelEvents[CustomerKey] ),
+        USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] ),
+        REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 5
+    )
+RETURN
+    DIVIDE ( COUNTROWS ( INTERSECT ( Paid, Activated ) ), COUNTROWS ( Activated ) )
+
+Paid Rate if Not Activated =
+VAR SignedUp =
+    CALCULATETABLE (
+        VALUES ( FactFunnelEvents[CustomerKey] ),
+        USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] ),
+        REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 1
+    )
+VAR Activated =
+    CALCULATETABLE (
+        VALUES ( FactFunnelEvents[CustomerKey] ),
+        USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] ),
+        REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 4
+    )
+VAR Paid =
+    CALCULATETABLE (
+        VALUES ( FactFunnelEvents[CustomerKey] ),
+        USERELATIONSHIP ( FactFunnelEvents[SignupDate], DimDate[Date] ),
+        REMOVEFILTERS ( DimFunnelStep ), DimFunnelStep[StepOrder] = 5
+    )
+VAR NotActivated = EXCEPT ( SignedUp, Activated )
+RETURN
+    DIVIDE ( COUNTROWS ( INTERSECT ( Paid, NotActivated ) ), COUNTROWS ( NotActivated ) )
+
+
+// ============================================================================
+// [Engagement]
+// ============================================================================
+
+// Average number of distinct active customers per week in the period
+Weekly Active Users =
+AVERAGEX (
+    VALUES ( DimDate[WeekStart] ),
+    CALCULATE ( DISTINCTCOUNT ( FactActivityWeek[CustomerKey] ) )
+)
+
+Monthly Active Users =
+AVERAGEX (
+    VALUES ( DimDate[MonthStart] ),
+    CALCULATE ( DISTINCTCOUNT ( FactActivityWeek[CustomerKey] ) )
+)
+
+Stickiness (WAU/MAU) = DIVIDE ( [Weekly Active Users], [Monthly Active Users] )
+
+// One row per customer per active week, so COUNTROWS = active user-weeks
+Workouts per Active User-Week =
+DIVIDE ( SUM ( FactActivityWeek[Workouts] ), COUNTROWS ( FactActivityWeek ) )
+
+Minutes per Active User-Week =
+DIVIDE ( SUM ( FactActivityWeek[ActiveMinutes] ), COUNTROWS ( FactActivityWeek ) )
+
+
+// ============================================================================
+// [Cohorts]
+// Matrix: rows = DimCustomer[CohortMonth], columns = MonthsSince[MonthsSinceStart],
+// values = [Cohort Retention %]
+// ============================================================================
+
+Cohort Size =
+CALCULATE ( SUM ( FactSubscriptionMonth[IsNew] ), REMOVEFILTERS ( DimDate ) )
+
+Cohort Retained =
+VAR k = SELECTEDVALUE ( MonthsSince[MonthsSinceStart] )
+RETURN
+    CALCULATE (
+        SUM ( FactSubscriptionMonth[ActiveEnd] ),
+        REMOVEFILTERS ( DimDate ),
+        FactSubscriptionMonth[MonthsSinceStart] = k
+    )
+
+// Blank (not 0%) when the cohort hasn't reached month k yet
+Cohort Retention % =
+VAR k = SELECTEDVALUE ( MonthsSince[MonthsSinceStart] )
+VAR Cohort = SELECTEDVALUE ( DimCustomer[CohortMonth] )
+VAR LastDataMonth = CALCULATE ( MAX ( FactSubscriptionMonth[MonthStart] ), REMOVEFILTERS () )
+RETURN
+    IF (
+        NOT ISBLANK ( Cohort ) && EDATE ( Cohort, k ) <= LastDataMonth,
+        DIVIDE ( COALESCE ( [Cohort Retained], 0 ), [Cohort Size] )
+    )
+
+
+// ============================================================================
+// [Labels]
+// ============================================================================
+
+Data Through =
+"Data through " & FORMAT ( CALCULATE ( MAX ( FactSubscriptionMonth[MonthStart] ), REMOVEFILTERS () ), "MMM yyyy" )

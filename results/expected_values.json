@@ -1,0 +1,124 @@
+{
+  "jun25": {
+    "Active Subscribers": 1533,
+    "Subscribers at Start": 1422,
+    "New Subscribers": 173,
+    "Churned Subscribers": 62,
+    "Net New Subscribers": 111,
+    "Monthly Churn Rate": 0.04360056258790436,
+    "MRR": 24323.36,
+    "ARR": 291880.32,
+    "ARPU": 15.87,
+    "Churned MRR": 1011.43,
+    "MRR MoM %": 0.0774405285816737
+  },
+  "may25_mrr": 22575.13,
+  "y2024": {
+    "Active Subscribers": 1006,
+    "Subscribers at Start": 0,
+    "New Subscribers": 1239,
+    "Churned Subscribers": 233,
+    "Net New Subscribers": 1006,
+    "Monthly Churn Rate": 0.04088200828140543,
+    "MRR": 16082.12,
+    "ARR": 192985.44,
+    "ARPU": 15.99,
+    "Churned MRR": 3658.82
+  },
+  "h1_25": {
+    "Active Subscribers": 1533,
+    "Subscribers at Start": 1006,
+    "New Subscribers": 817,
+    "Churned Subscribers": 290,
+    "Net New Subscribers": 527,
+    "Monthly Churn Rate": 0.040226788554302347,
+    "MRR": 24323.36,
+    "ARR": 291880.32,
+    "ARPU": 15.87,
+    "Churned MRR": 4704.34
+  },
+  "funnel_all": {
+    "counts": {
+      "1": 9000,
+      "2": 7264,
+      "3": 4672,
+      "4": 2526,
+      "5": 2056
+    },
+    "Trial Sign-ups": 9000,
+    "Activation Rate": 0.2806666666666667,
+    "Trial-to-Paid Rate": 0.22844444444444445,
+    "Paid Rate if Activated": 0.5415676959619953,
+    "Paid Rate if Not Activated": 0.10627123880135929
+  },
+  "funnel_q1_25": {
+    "counts": {
+      "1": 1643,
+      "2": 1348,
+      "3": 855,
+      "4": 464,
+      "5": 375
+    },
+    "Trial Sign-ups": 1643,
+    "Activation Rate": 0.2824102251978089,
+    "Trial-to-Paid Rate": 0.2282410225197809,
+    "Paid Rate if Activated": 0.540948275862069,
+    "Paid Rate if Not Activated": 0.10517387616624257
+  },
+  "eng_jun25": {
+    "Weekly Active Users": 1311.4,
+    "Monthly Active Users": 2030,
+    "Stickiness (WAU/MAU)": 0.6460098522167488
+  },
+  "workouts_per_user_week": 2.4334343126534854,
+  "minutes_per_user_week": 90.72502554358542,
+  "by_channel": [
+    {
+      "Channel": "Referral",
+      "Trial Sign-ups": 1074,
+      "Activation Rate": 0.2811918063314711,
+      "Trial-to-Paid Rate": 0.2756052141527002
+    },
+    {
+      "Channel": "Partner Gyms",
+      "Trial Sign-ups": 921,
+      "Activation Rate": 0.28338762214983715,
+      "Trial-to-Paid Rate": 0.26492942453854507
+    },
+    {
+      "Channel": "Organic",
+      "Trial Sign-ups": 1937,
+      "Activation Rate": 0.293236964377904,
+      "Trial-to-Paid Rate": 0.24264326277749096
+    },
+    {
+      "Channel": "Paid Search",
+      "Trial Sign-ups": 2009,
+      "Activation Rate": 0.2772523643603783,
+      "Trial-to-Paid Rate": 0.2269785963165754
+    },
+    {
+      "Channel": "Paid Social",
+      "Trial Sign-ups": 3059,
+      "Activation Rate": 0.2739457338999673,
+      "Trial-to-Paid Rate": 0.1928734880679961
+    }
+  ],
+  "by_plan": [
+    {
+      "PlanName": "Annual Plus",
+      "active": 369,
+      "mrr": 5535.0
+    },
+    {
+      "PlanName": "Monthly Basic",
+      "active": 640,
+      "mrr": 8313.6
+    },
+    {
+      "PlanName": "Monthly Plus",
+      "active": 524,
+      "mrr": 10474.759999999998
+    }
+  ]
+}
